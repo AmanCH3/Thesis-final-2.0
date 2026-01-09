@@ -52,12 +52,10 @@ class RetailAIEngine:
         # -------------------------------------------------------------
         if hasattr(self.model, 'calibrated_classifiers_'):
             for cc in self.model.calibrated_classifiers_:
-                if hasattr(cc, 'estimator') and not hasattr(cc.estimator, '_estimator_type'):
-                     cc.estimator._estimator_type = "classifier"
                 if hasattr(cc, 'estimator') and hasattr(cc.estimator, 'steps'):
                      # Patch the last step of the pipeline (the actual model)
-                     if not hasattr(cc.estimator.steps[-1][1], '_estimator_type'):
-                         cc.estimator.steps[-1][1]._estimator_type = "classifier"
+                     # This effectively changes the Pipeline's _estimator_type property too
+                     cc.estimator.steps[-1][1]._estimator_type = "classifier"
         
         # Verify fix
         try:

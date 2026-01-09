@@ -674,44 +674,7 @@ with tab5:
             st.caption(f"👉 Place {rule['consequent']} next to {rule['antecedent']} to boost sales.")
             st.markdown("---")
 
-    st.markdown("---")
-    
-    # Real-time Recommender
-    st.subheader("🤖 Real-Time Cross-Sell Recommender")
-    
-    selected_cart = st.multiselect(
-        "Select items currently in customer's cart:",
-        options=lift_matrix.index.tolist(),
-        default=["Smartphone"]
-    )
-    
-    if selected_cart:
-        recommendations = {}
-        
-        for item in selected_cart:
-            # Get top 3 matches for this item
-            matches = lift_matrix[item].sort_values(ascending=False)
-            for match_item, score in matches.items():
-                if match_item not in selected_cart and score > 1.1:
-                    if match_item in recommendations:
-                        recommendations[match_item] = max(recommendations[match_item], score)
-                    else:
-                        recommendations[match_item] = score
-        
-        if recommendations:
-            st.write("### ✅ Recommended Add-ons:")
-            
-            rec_cols = st.columns(len(recommendations))
-            
-            sorted_recs = sorted(recommendations.items(), key=lambda x: x[1], reverse=True)[:4]
-            
-            for i, (item, score) in enumerate(sorted_recs):
-                with st.container():
-                    st.info(f"**{item}**")
-                    st.caption(f"Lift Score: {score:.1f}x")
-                    st.progress(min(1.0, score/3.0))
-        else:
-            st.warning("No strong recommendations found for this combination.")
+
 
 
 # ============================
