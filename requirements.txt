@@ -5,10 +5,11 @@ matplotlib
 seaborn
 plotly
 streamlit
-scikit-learn
 xgboost
 lightgbm
 catboost
 shap
 joblib
 tqdm
+tensorflow
+mlxtend

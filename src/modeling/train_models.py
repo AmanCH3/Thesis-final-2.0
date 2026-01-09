@@ -4,7 +4,7 @@ import joblib
 import os
 
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import accuracy_score, roc_auc_score, f1_score, precision_score, recall_score
@@ -41,7 +41,7 @@ def prepare_features(df):
     preprocessor = ColumnTransformer(
         transformers=[
             ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),
-            ("num", "passthrough", numeric),
+            ("num", StandardScaler(), numeric),
         ]
     )
 
@@ -118,6 +118,9 @@ def train_all_models():
     for name, model in models.items():
         print(f"🔧 Training {name}...")
 
+        # Explicitly set estimator type to classifier (fixes calibration error)
+        model._estimator_type = "classifier"
+        
         pipeline = Pipeline([
             ("preprocess", preprocessor),
             ("model", model)
@@ -125,8 +128,8 @@ def train_all_models():
 
         pipeline.fit(X_train, y_train)
 
-        # Calibration
-        calibrated = CalibratedClassifierCV(pipeline, cv=3)
+        # Calibration - use estimator parameter to specify the pipeline
+        calibrated = CalibratedClassifierCV(estimator=pipeline, cv=3)
         calibrated.fit(X_train, y_train)
 
         metrics = evaluate(calibrated, X_test, y_test)
@@ -152,6 +155,18 @@ def train_all_models():
 
     print("\n📊 Model comparison saved!")
     print(f"💾 Best model saved at: {best_model_path}")
+
+    # Verification
+    print("\n🔎 Verifying saved model...")
+    loaded_model = joblib.load(best_model_path)
+    try:
+        # Test predict_proba on a single sample from test set
+        sample = X_test.iloc[[0]]
+        prob = loaded_model.predict_proba(sample)
+        print(f"   ✔ Verification successful! predict_proba output shape: {prob.shape}")
+    except Exception as e:
+        print(f"   ❌ Verification FAILED: {e}")
+
 
 
 if __name__ == "__main__":

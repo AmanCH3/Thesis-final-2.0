@@ -30,7 +30,7 @@ class RetailAIEngine:
         # Load model
         print("📌 Loading model...")
         self.model = joblib.load(model_path)
-
+        
         # Detect where pipeline is stored
         print("🔍 Detecting pipeline inside model...")
 
@@ -46,6 +46,29 @@ class RetailAIEngine:
             print("✔ Pipeline found at model.estimator")
         else:
             raise ValueError("❌ Unable to locate pipeline inside saved model.")
+        
+        # -------------------------------------------------------------
+        # RUNTIME PATCH: Force classifier type if missing
+        # -------------------------------------------------------------
+        if hasattr(self.model, 'calibrated_classifiers_'):
+            for cc in self.model.calibrated_classifiers_:
+                if hasattr(cc, 'estimator') and not hasattr(cc.estimator, '_estimator_type'):
+                     cc.estimator._estimator_type = "classifier"
+                if hasattr(cc, 'estimator') and hasattr(cc.estimator, 'steps'):
+                     # Patch the last step of the pipeline (the actual model)
+                     if not hasattr(cc.estimator.steps[-1][1], '_estimator_type'):
+                         cc.estimator.steps[-1][1]._estimator_type = "classifier"
+        
+        # Verify fix
+        try:
+             est = self.model.calibrated_classifiers_[0].estimator
+             print(f"🔍 Pipeline type: {getattr(est, '_estimator_type', 'MISSING')}")
+             print(f"🔍 Model type: {getattr(est.steps[-1][1], '_estimator_type', 'MISSING')}")
+        except:
+             pass
+        # -------------------------------------------------------------
+        
+
 
         # Extract preprocess and model
         self.preprocess = self.pipeline.named_steps["preprocess"]
@@ -64,7 +87,7 @@ class RetailAIEngine:
     # ----------------------------------------------------------
     def predict_purchase(self, features: dict):
         df = pd.DataFrame([features])
-        X_processed = self.preprocess.transform(df)
+        # The calibrated model contains the full pipeline (preprocess + model)
         prob = self.model.predict_proba(df)[0][1]
         return float(prob)
 

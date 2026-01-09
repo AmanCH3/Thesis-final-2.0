@@ -1,0 +1,50 @@
+
+--- Validation Report ---
+ℹ️ Data Types:
+  - transaction_id: int64
+  - customer_id: int64
+  - visit_id: int64
+  - visit_datetime: object
+  - gender: object
+  - age: int64
+  - income_level: object
+  - store_region: object
+  - visit_day_type: object
+  - time_of_day: object
+  - festival_season: object
+  - payment_method: object
+  - product_category: object
+  - brand_tier: object
+  - price_level: int64
+  - discount_pct: float64
+  - is_new_arrival: int64
+  - is_featured_display: int64
+  - shelf_zone: object
+  - eye_level_display: int64
+  - choice_set_size: int64
+  - anchor_price: int64
+  - relative_price_to_anchor: float64
+  - time_spent_section_sec: int64
+  - num_products_viewed: int64
+  - novelty_preference: float64
+  - anchoring_sensitivity: float64
+  - choice_paralysis_sensitivity: float64
+  - purchase_made: int64
+  - basket_value: int64
+  - primary_item_bought: object
+✅ Column 'age' within valid range.
+✅ Column 'price_level' within valid range.
+✅ Column 'discount_pct' within valid range.
+✅ Logic Check Passed: basket_value is 0 when purchase_made is 0.
+✅ Column 'gender' has valid categories.
+✅ Column 'store_region' has valid categories.
+✅ Column 'income_level' has valid categories.
+✅ transaction_id is unique.
+
+--- Warnings ---
+⚠️ Missing values found:
+festival_season        23350
+primary_item_bought    16862
+dtype: int64
+
+❌ Validation completed with warnings.

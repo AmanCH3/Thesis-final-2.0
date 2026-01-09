@@ -7,6 +7,9 @@ import joblib
 import os
 import sys
 import shap
+import time
+import random
+from datetime import datetime
 
 # Add project root to Python path
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,9 +32,6 @@ st.title("🛒 RetailAI – Consumer Behavior & Product Placement Intelligence")
 st.markdown("### Interactive Dashboard for Understanding Consumer Psychology & Optimizing Product Placement")
 
 
-# ============================
-# LOAD ENGINE + DATA
-# ============================
 @st.cache_resource
 def load_engine():
     return RetailAIEngine()
@@ -67,8 +67,7 @@ discount_pct = st.sidebar.slider("Discount %", 0, 50, 10)
 is_new_arrival = st.sidebar.checkbox("New Arrival", value=False)
 
 st.sidebar.subheader("🏪 Store Configuration")
-store_region = st.sidebar.selectbox("Store Location", 
-    ["Kathmandu", "Pokhara", "Chitwan", "Biratnagar", "Butwal"])
+store_region = "Kathmandu"
 anchor_price = st.sidebar.slider("Anchor Price (NPR)", 100, 50000, 15000, step=100)
 choice_set_size = st.sidebar.slider("Number of Similar Products on Shelf", 2, 25, 10)
 
@@ -81,7 +80,8 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "🧠 Behavioral Psychology Analysis",
     "📊 Factor Impact Analysis", 
     "🔬 SHAP Explainability",
-    "🛒 Market Basket Analysis"
+    "🛒 Market Basket Analysis",
+   
 ])
 
 
@@ -558,13 +558,13 @@ with tab4:
     with col1:
         st.subheader("📌 SHAP Summary Plot")
         if os.path.exists("reports/shap/shap_summary.png"):
-            st.image("reports/shap/shap_summary.png", width="stretch")
+            st.image("reports/shap/shap_summary.png", use_column_width=True)
         else:
             st.warning("⚠️ SHAP summary plot not found. Run `python src/explainability/shap_analysis.py` first.")
         
         st.subheader("📊 SHAP Feature Importance (Bar)")
         if os.path.exists("reports/shap/shap_bar.png"):
-            st.image("reports/shap/shap_bar.png", width="stretch")
+            st.image("reports/shap/shap_bar.png", use_column_width=True)
         else:
             st.warning("⚠️ SHAP bar plot not found.")
     
@@ -712,6 +712,380 @@ with tab5:
                     st.progress(min(1.0, score/3.0))
         else:
             st.warning("No strong recommendations found for this combination.")
+
+
+# ============================
+# TAB 6: REAL-TIME INTENT & RECOMMENDATIONS
+# ============================
+# with tab6:
+#     st.header("🔮 Real-Time Intent & Recommendations")
+#     st.write("Track user sessions in real-time and predict intent with next-item recommendations")
+    
+#     # ============================
+#     # INFERENCE FUNCTION
+#     # ============================
+#     def predict_intent_and_recs(session_events, top_k=5):
+#         """
+#         Predict user intent and generate recommendations based on session events.
+        
+#         This is a rule-based sequential stub designed to be easily replaced with
+#         LSTM/SASRec models later. The function signature and output schema will
+#         remain stable when swapping implementations.
+        
+#         Args:
+#             session_events: List of dicts with keys: timestamp, event_type, item_id, category
+#             top_k: Number of recommendations to return
+            
+#         Returns:
+#             dict with keys:
+#                 - intent_probs: dict mapping category -> probability
+#                 - top_intent: string (most likely category)
+#                 - recommendations: list of item_id strings
+#                 - trigger: dict with {fire: bool, reason: str}
+#         """
+#         categories = ["Smartphone", "Laptop", "TV", "Gaming", "Appliance", "Headphones", "Chargers"]
+        
+#         # Handle empty session
+#         if not session_events:
+#             uniform_prob = 1.0 / len(categories)
+#             return {
+#                 "intent_probs": {cat: uniform_prob for cat in categories},
+#                 "top_intent": "None",
+#                 "recommendations": [],
+#                 "trigger": {"fire": False, "reason": "No session events yet"}
+#             }
+        
+#         # Calculate recency-weighted category scores
+#         category_scores = {cat: 0.0 for cat in categories}
+        
+#         for idx, event in enumerate(reversed(session_events)):
+#             # Exponential decay: more recent events have higher weight
+#             recency_weight = np.exp(-0.1 * idx)
+            
+#             # Event type weights
+#             event_weight = {
+#                 "view": 1.0,
+#                 "add_to_cart": 3.0,
+#                 "purchase": 5.0
+#             }.get(event["event_type"], 1.0)
+            
+#             category = event["category"]
+#             if category in category_scores:
+#                 category_scores[category] += recency_weight * event_weight
+        
+#         # Apply softmax normalization
+#         scores_array = np.array(list(category_scores.values()))
+#         exp_scores = np.exp(scores_array - np.max(scores_array))  # Numerical stability
+#         softmax_probs = exp_scores / exp_scores.sum()
+        
+#         intent_probs = {cat: float(prob) for cat, prob in zip(categories, softmax_probs)}
+#         top_intent = max(intent_probs.items(), key=lambda x: x[1])[0]
+        
+#         # Generate recommendations based on top intent
+#         item_pool = {
+#             "Smartphone": ["iPhone_14", "Samsung_S23", "OnePlus_11", "Pixel_7", "Xiaomi_13"],
+#             "Laptop": ["MacBook_Air", "Dell_XPS", "ThinkPad_X1", "HP_Spectre", "ASUS_ZenBook"],
+#             "TV": ["Samsung_QLED", "LG_OLED", "Sony_Bravia", "TCL_4K", "Hisense_Smart"],
+#             "Gaming": ["PS5", "Xbox_Series_X", "Nintendo_Switch", "Steam_Deck", "Gaming_PC"],
+#             "Appliance": ["Microwave", "Refrigerator", "Washing_Machine", "Air_Conditioner", "Water_Purifier"],
+#             "Headphones": ["AirPods_Pro", "Sony_WH1000XM5", "Bose_QC45", "JBL_Live", "Sennheiser_HD"],
+#             "Chargers": ["USB-C_65W", "Wireless_Charger", "Power_Bank_20K", "Car_Charger", "Multi_Port_Hub"]
+#         }
+        
+#         recommendations = item_pool.get(top_intent, [])[:top_k]
+        
+#         # Trigger detection: check last 6 view events for streak of >=3 in top_intent
+#         recent_views = [e for e in session_events[-6:] if e["event_type"] == "view"]
+        
+#         trigger_fire = False
+#         trigger_reason = "No trigger conditions met"
+        
+#         if len(recent_views) >= 3:
+#             # Check for streak of 3+ consecutive views in top_intent category
+#             streak = 0
+#             max_streak = 0
+#             for event in recent_views:
+#                 if event["category"] == top_intent:
+#                     streak += 1
+#                     max_streak = max(max_streak, streak)
+#                 else:
+#                     streak = 0
+            
+#             if max_streak >= 3:
+#                 trigger_fire = True
+#                 trigger_reason = f"User viewed {max_streak} {top_intent} items in sequence - High purchase intent detected!"
+        
+#         return {
+#             "intent_probs": intent_probs,
+#             "top_intent": top_intent,
+#             "recommendations": recommendations,
+#             "trigger": {"fire": trigger_fire, "reason": trigger_reason}
+#         }
+    
+#     # ============================
+#     # SESSION STATE INITIALIZATION
+#     # ============================
+#     if "session_events" not in st.session_state:
+#         st.session_state.session_events = []
+    
+#     if "auto_run_enabled" not in st.session_state:
+#         st.session_state.auto_run_enabled = False
+    
+#     if "last_auto_add_time" not in st.session_state:
+#         st.session_state.last_auto_add_time = time.time()
+    
+#     # ============================
+#     # UTILITY FUNCTIONS
+#     # ============================
+#     def add_random_event():
+#         """Add a random event to the session"""
+#         categories = ["Smartphone", "Laptop", "TV", "Gaming", "Appliance", "Headphones", "Chargers"]
+#         event_types = ["view", "view", "view", "add_to_cart", "purchase"]  # Weighted towards views
+        
+#         event = {
+#             "timestamp": datetime.now().strftime("%H:%M:%S"),
+#             "event_type": random.choice(event_types),
+#             "item_id": f"ITEM_{random.randint(1000, 9999)}",
+#             "category": random.choice(categories)
+#         }
+#         st.session_state.session_events.append(event)
+    
+#     def simulate_charger_browsing():
+#         """Simulate 3 sequential charger view events"""
+#         charger_items = ["USB-C_65W", "Wireless_Charger", "Power_Bank_20K"]
+#         for item in charger_items:
+#             event = {
+#                 "timestamp": datetime.now().strftime("%H:%M:%S"),
+#                 "event_type": "view",
+#                 "item_id": item,
+#                 "category": "Chargers"
+#             }
+#             st.session_state.session_events.append(event)
+#             time.sleep(0.1)  # Small delay for visual effect
+    
+#     def reset_session():
+#         """Clear all session events"""
+#         st.session_state.session_events = []
+    
+#     # ============================
+#     # CONTROLS
+#     # ============================
+#     st.subheader("🎮 Session Controls")
+    
+#     col_ctrl1, col_ctrl2, col_ctrl3, col_ctrl4 = st.columns(4)
+    
+#     with col_ctrl1:
+#         if st.button("➕ Add Random Event"):
+#             add_random_event()
+#             st.rerun()
+    
+#     with col_ctrl2:
+#         if st.button("🔌 Simulate Charger Browsing"):
+#             simulate_charger_browsing()
+#             st.rerun()
+    
+#     with col_ctrl3:
+#         if st.button("🔄 Reset Session"):
+#             reset_session()
+#             st.rerun()
+    
+#     with col_ctrl4:
+#         auto_run = st.checkbox("🤖 Auto-run", value=st.session_state.auto_run_enabled)
+#         st.session_state.auto_run_enabled = auto_run
+    
+#     # Auto-run configuration
+#     if st.session_state.auto_run_enabled:
+#         interval = st.slider("Auto-run Interval (seconds)", 1, 10, 3)
+        
+#         # Check if enough time has passed
+#         current_time = time.time()
+#         if current_time - st.session_state.last_auto_add_time >= interval:
+#             add_random_event()
+#             st.session_state.last_auto_add_time = current_time
+#             st.rerun()
+        
+#         # Force refresh to check interval
+#         time.sleep(0.5)
+#         st.rerun()
+    
+#     st.markdown("---")
+    
+#     # ============================
+#     # INFERENCE
+#     # ============================
+#     prediction = predict_intent_and_recs(st.session_state.session_events, top_k=5)
+    
+#     # ============================
+#     # KPIs
+#     # ============================
+#     st.subheader("📊 Live Intent Analysis")
+    
+#     kpi_col1, kpi_col2, kpi_col3 = st.columns(3)
+    
+#     with kpi_col1:
+#         st.metric(
+#             "🎯 Top Intent",
+#             prediction["top_intent"],
+#             delta=f"{prediction['intent_probs'].get(prediction['top_intent'], 0)*100:.1f}% confidence"
+#         )
+    
+#     with kpi_col2:
+#         confidence = prediction["intent_probs"].get(prediction["top_intent"], 0)
+#         st.metric(
+#             "💪 Intent Confidence",
+#             f"{confidence*100:.1f}%",
+#             delta="High" if confidence > 0.3 else "Low"
+#         )
+    
+#     with kpi_col3:
+#         trigger_status = "🔥 FIRED" if prediction["trigger"]["fire"] else "⏳ Monitoring"
+#         st.metric(
+#             "🚨 Trigger Status",
+#             trigger_status,
+#             delta="Active" if prediction["trigger"]["fire"] else "Idle"
+#         )
+    
+#     # Trigger message
+#     if prediction["trigger"]["fire"]:
+#         st.success(f"✅ **Trigger Alert:** {prediction['trigger']['reason']}")
+#     else:
+#         st.warning(f"⚠️ {prediction['trigger']['reason']}")
+    
+#     st.markdown("---")
+    
+#     # ============================
+#     # VISUALIZATIONS
+#     # ============================
+#     viz_col1, viz_col2 = st.columns([2, 1])
+    
+#     with viz_col1:
+#         st.subheader("📊 Intent Probability Distribution")
+        
+#         # Sort by probability for better visualization
+#         sorted_intents = sorted(prediction["intent_probs"].items(), key=lambda x: x[1], reverse=True)
+#         categories_sorted = [cat for cat, _ in sorted_intents]
+#         probs_sorted = [prob for _, prob in sorted_intents]
+        
+#         fig_intent = go.Figure(data=[
+#             go.Bar(
+#                 y=categories_sorted,
+#                 x=probs_sorted,
+#                 orientation='h',
+#                 marker_color=['#00cc96' if cat == prediction["top_intent"] else '#636EFA' 
+#                              for cat in categories_sorted],
+#                 text=[f"{p*100:.1f}%" for p in probs_sorted],
+#                 textposition='auto'
+#             )
+#         ])
+        
+#         fig_intent.update_layout(
+#             title="Category Intent Probabilities",
+#             xaxis_title="Probability",
+#             yaxis_title="Category",
+#             height=350,
+#             showlegend=False
+#         )
+        
+#         st.plotly_chart(fig_intent, use_container_width=True)
+    
+#     with viz_col2:
+#         st.subheader("🎁 Top-N Recommendations")
+        
+#         if prediction["recommendations"]:
+#             st.write(f"**Based on {prediction['top_intent']} intent:**")
+#             for idx, rec in enumerate(prediction["recommendations"], 1):
+#                 st.info(f"**{idx}.** {rec}")
+#         else:
+#             st.warning("No recommendations yet. Add some events!")
+    
+#     st.markdown("---")
+    
+#     # ============================
+#     # LIVE SESSION STREAM
+#     # ============================
+#     st.subheader("📺 Live Session Stream (Last 15 Events)")
+    
+#     if st.session_state.session_events:
+#         # Show last 15 events
+#         recent_events = st.session_state.session_events[-15:]
+        
+#         df_events = pd.DataFrame(recent_events)
+#         df_events = df_events[["timestamp", "event_type", "item_id", "category"]]
+        
+#         # Reverse to show most recent first
+#         df_events = df_events.iloc[::-1].reset_index(drop=True)
+        
+#         # Style the dataframe
+#         st.dataframe(
+#             df_events,
+#             use_container_width=True,
+#             height=400
+#         )
+        
+#         # Session stats
+#         col_stat1, col_stat2, col_stat3, col_stat4 = st.columns(4)
+        
+#         with col_stat1:
+#             st.metric("Total Events", len(st.session_state.session_events))
+        
+#         with col_stat2:
+#             view_count = sum(1 for e in st.session_state.session_events if e["event_type"] == "view")
+#             st.metric("Views", view_count)
+        
+#         with col_stat3:
+#             cart_count = sum(1 for e in st.session_state.session_events if e["event_type"] == "add_to_cart")
+#             st.metric("Add to Cart", cart_count)
+        
+#         with col_stat4:
+#             purchase_count = sum(1 for e in st.session_state.session_events if e["event_type"] == "purchase")
+#             st.metric("Purchases", purchase_count)
+#     else:
+#         st.info("👋 No events yet! Click 'Add Random Event' or 'Simulate Charger Browsing' to start.")
+    
+#     st.markdown("---")
+    
+#     # ============================
+#     # IMPLEMENTATION NOTE
+#     # ============================
+#     with st.expander("🔧 Implementation Note: Swapping with LSTM/SASRec"):
+#         st.markdown("""
+#         ### How to Replace with Deep Learning Models
+        
+#         The `predict_intent_and_recs()` function is designed with a clean interface for easy replacement:
+        
+#         **Current Implementation:** Rule-based with recency weighting and softmax normalization
+        
+#         **To swap with LSTM/SASRec:**
+        
+#         1. **Keep the same function signature:**
+#         ```python
+#         def predict_intent_and_recs(session_events, top_k=5):
+#             # Your LSTM/SASRec implementation here
+#             pass
+#         ```
+        
+#         2. **Maintain the output schema:**
+#         ```python
+#         return {
+#             "intent_probs": dict,      # category -> probability
+#             "top_intent": str,         # most likely category
+#             "recommendations": list,   # list of item_ids
+#             "trigger": {               # trigger detection
+#                 "fire": bool,
+#                 "reason": str
+#             }
+#         }
+#         ```
+        
+#         3. **LSTM/SASRec implementation steps:**
+#         - Load pre-trained model weights
+#         - Convert `session_events` to model input format (e.g., item embeddings)
+#         - Run forward pass through the model
+#         - Extract intent predictions from model output
+#         - Generate recommendations using the model's next-item prediction layer
+        
+#         **No UI changes required!** The dashboard will automatically work with the new model.
+#         """)
 
 
 # ============================
