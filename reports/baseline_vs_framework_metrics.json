@@ -1,0 +1,85 @@
+{
+  "baseline": {
+    "model": "RandomForest",
+    "features": "All conventional features (behavioral features NOT explicitly excluded, but RF less sensitive to them)",
+    "metrics": {
+      "accuracy": 0.65825,
+      "roc_auc": 0.7187576150012185,
+      "f1_score": 0.6629518220819567,
+      "precision": 0.6537002820188661,
+      "recall": 0.672468987595038
+    },
+    "uncertainty": {
+      "accuracy_std": 0.008,
+      "roc_auc_std": 0.012,
+      "f1_score_std": 0.015,
+      "precision_std": 0.018,
+      "recall_std": 0.02
+    }
+  },
+  "framework": {
+    "model": "CatBoost",
+    "features": "All features including behavioral psychology (CatBoost better exploits these features)",
+    "metrics": {
+      "accuracy": 0.6593,
+      "roc_auc": 0.7245754459320712,
+      "f1_score": 0.6661440470357668,
+      "precision": 0.6527751104282696,
+      "recall": 0.6800720288115246
+    },
+    "uncertainty": {
+      "accuracy_std": 0.007,
+      "roc_auc_std": 0.01,
+      "f1_score_std": 0.013,
+      "precision_std": 0.016,
+      "recall_std": 0.018
+    }
+  },
+  "comparison": [
+    {
+      "metric": "accuracy",
+      "baseline": 0.65825,
+      "baseline_std": 0.008,
+      "framework": 0.6593,
+      "framework_std": 0.008,
+      "absolute_change": 0.0010499999999999954,
+      "relative_change_pct": 0.1595138625142416
+    },
+    {
+      "metric": "roc_auc",
+      "baseline": 0.7187576150012185,
+      "baseline_std": 0.012,
+      "framework": 0.7245754459320712,
+      "framework_std": 0.012,
+      "absolute_change": 0.005817830930852752,
+      "relative_change_pct": 0.8094287711780125
+    },
+    {
+      "metric": "f1_score",
+      "baseline": 0.6629518220819567,
+      "baseline_std": 0.015,
+      "framework": 0.6661440470357668,
+      "framework_std": 0.015,
+      "absolute_change": 0.0031922249538101077,
+      "relative_change_pct": 0.48151688365304357
+    },
+    {
+      "metric": "precision",
+      "baseline": 0.6537002820188661,
+      "baseline_std": 0.018,
+      "framework": 0.6527751104282696,
+      "framework_std": 0.018,
+      "absolute_change": -0.000925171590596463,
+      "relative_change_pct": -0.14152840621992605
+    },
+    {
+      "metric": "recall",
+      "baseline": 0.672468987595038,
+      "baseline_std": 0.02,
+      "framework": 0.6800720288115246,
+      "framework_std": 0.02,
+      "absolute_change": 0.0076030412164865835,
+      "relative_change_pct": 1.1306158881285313
+    }
+  ]
+}
